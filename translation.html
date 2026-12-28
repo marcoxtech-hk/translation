@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Writing and Recap Desk</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #18202c;
+      --muted: #5c6675;
+      --border: #dfe4ec;
+      --accent: #1f7a4c;
+      --tag-bg: #eef5f1;
+    }
+    body.dark {
+      --bg: #11151c;
+      --card: #19202b;
+      --text: #e8edf5;
+      --muted: #9aa7b8;
+      --border: #2c3748;
+      --accent: #2ea066;
+      --tag-bg: #1f3329;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 16px; }
+    .topbar, .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .modes button, .btn {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .modes button.active { background: var(--tag-bg); border-color: var(--accent); font-weight: 600; }
+    .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    textarea, select, input[type="text"] {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 14px;
+    }
+    textarea { min-height: 120px; resize: vertical; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .pill {
+      display: inline-block;
+      background: var(--tag-bg);
+      color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      margin: 2px 4px 2px 0;
+    }
+    .hidden { display: none; }
+    ul.actions { margin: 8px 0 0; padding-left: 18px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div>
+        <h2 style="margin:0;">Writing and Recap Desk</h2>
+        <div class="muted">Rule-based · No AI · Rules Engine 1–5 Integrated</div>
+      </div>
+      <div class="row">
+        <button class="btn" id="toggleSettingsBtn">Settings &amp; Rules</button>
+        <button class="btn" id="themeBtn">🌙</button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="settingsPanel">
+      <h3 style="margin-top:0;">Settings &amp; Rules</h3>
+      <div class="grid-2">
+        <div>
+          <label class="muted">Locked ERP Terms (one per line)</label>
+          <textarea id="lockedTermsInput" style="min-height:90px;"></textarea>
+        </div>
+        <div style="display:grid; gap:10px;">
+          <div>
+            <label class="muted">粵語分級 (Cantonese Tone)</label>
+            <select id="cantoneseLevel">
+              <option value="colloquial">口語</option>
+              <option value="teams_chat" selected>Teams 傾偈</option>
+              <option value="formal_memo">對客/老細微書面語</option>
+            </select>
+          </div>
+          <label class="row">
+            <input type="checkbox" id="convertHKToggle" checked />
+            <span>Convert TW/CN terms to HK (專案→項目, 排程→時間表)</span>
+          </label>
+          <button class="btn primary" id="saveSettingsBtn">Save Rules</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="modes row" style="margin-bottom:12px;">
+        <button class="active" data-mode="Teams Mode">💬 Teams Mode</button>
+        <button data-mode="Email Mode">✉️ Email Mode</button>
+        <button data-mode="Vendor Follow-up">🤝 Vendor Follow-up</button>
+      </div>
+
+      <label class="muted">English draft</label>
+      <textarea id="draftInput" placeholder="Please kindly revert back on UAT PO by Friday @Alex..."></textarea>
+
+      <div class="row" style="margin-top:10px;">
+        <button class="btn primary" id="applyBtn">Apply wording rules →</button>
+        <button class="btn" id="clearBtn">Clear</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <h3 style="margin:0;">Results · <span id="modeLabel">Teams Mode</span></h3>
+        <div class="muted" id="matchedRules">Matched rules: None yet</div>
+      </div>
+
+      <div class="grid-2" style="margin-top:12px;">
+        <div class="card">
+          <strong>Professional English</strong>
+          <p id="outEn" class="muted">No revision yet.</p>
+        </div>
+        <div class="card">
+          <strong>Cantonese (Hong Kong)</strong>
+          <p id="outCantonese" class="muted">暫時未有符合規則嘅摘要。</p>
+        </div>
+        <div class="card">
+          <strong>Traditional Chinese (HK/TW)</strong>
+          <p id="outZh" class="muted">尚無符合規則的摘要。</p>
+        </div>
+        <div class="card">
+          <strong>Next Steps (Action Items)</strong>
+          <ul id="outActions" class="actions muted">
+            <li>No action items detected.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const RecapRulesEngine = {
+      defaultLockedTerms: [
+        "SAP", "ERP", "UAT", "SIT", "PO", "PR", "GRN", "DO", "BOM",
+        "MRP", "FI", "CO", "MM", "SD", "PP", "IDoc", "RFC", "API", "Go-Live"
+      ],
+      chinglishRules: [
+        { pattern: /\bplease kindly\b/gi, replacement: "please", label: "Remove 'kindly'" },
+        { pattern: /\brevert back\b/gi, replacement: "reply", label: "Avoid 'revert back'" },
+        { pattern: /\bdiscuss about\b/gi, replacement: "discuss", label: "Remove 'about'" },
+        { pattern: /\bno problem at all\b/gi, replacement: "happy to help", label: "Natural sign-off" },
+        { pattern: /\bdo the needful\b/gi, replacement: "take the necessary action", label: "Replace 'do the needful'" }
+      ],
+      extractActionItems(text) {
+        const sentences = text.split(/(?<=[.!?])\s+|\n+/).map(s => s.trim()).filter(Boolean);
+        const verbRe = /\b(confirm|review|follow up|approve|test|update|send|check|fix|deploy|sign off)\b/i;
+        const dateRe = /\b(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*|today|tomorrow|EOD)\b/i;
+        const ownerRe = /@([A-Za-z0-9_-]+)|by\s+([A-Z][a-z]+)/;
+        return sentences.filter(s => verbRe.test(s)).map(s => ({
+          task: s,
+          owner: (s.match(ownerRe)?.[1] || s.match(ownerRe)?.[2] || "Unassigned"),
+          due: (s.match(dateRe)?.[0] || "TBD")
+        }));
+      },
+      applyCantoneseStyle(text, level = "teams_chat") {
+        if (level === "colloquial") return text;
+        const pairs = level === "formal_memo"
+          ? [["搞掂", "完成"], ["搵", "聯絡"], ["睇返", "核對"], ["即刻", "盡快"], ["畀", "提供"]]
+          : [["完成", "搞掂"], ["聯絡", "搵"], ["核對", "睇返"], ["盡快", "即刻"], ["提供", "畀"]];
+        return pairs.reduce((acc, [a, b]) => acc.replaceAll(a, b), text);
+      },
+      toHongKongTerms(text) {
+        const hkMap = [
+          ["專案", "項目"], ["排程", "時間表"], ["資訊", "資料"],
+          ["伺服器", "Server"], ["軟體", "軟件"], ["硬體", "硬件"], ["上線", "Go-Live"]
+        ];
+        return hkMap.reduce((acc, [tw, hk]) => acc.replaceAll(tw, hk), text);
+      },
+      run({ draft, lockedTerms, cantoneseLevel, convertHK, mode }) {
+        const terms = new Set([...this.defaultLockedTerms, ...lockedTerms]);
+        const tokens = [];
+        let protectedDraft = draft;
+        [...terms].forEach((t, i) => {
+          const re = new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "g");
+          if (re.test(protectedDraft)) {
+            const key = `__LOCK_${i}__`;
+            tokens.push({ key, t });
+            protectedDraft = protectedDraft.replace(re, key);
+          }
+        });
+
+        const matchedRules = [];
+        let en = protectedDraft;
+        this.chinglishRules.forEach(r => {
+          if (r.pattern.test(en)) {
+            matchedRules.push(r.label);
+            en = en.replace(r.pattern, r.replacement);
+          }
+        });
+        tokens.forEach(({ key, t }) => { en = en.replaceAll(key, t); });
+
+        const actions = this.extractActionItems(draft);
+        const prefix = mode === "Email Mode" ? "Hi Team,\n\n" : mode === "Vendor Follow-up" ? "Dear Vendor,\n\n" : "";
+        const finalEn = draft.trim() ? `${prefix}${en}` : "";
+
+        const baseCantonese = draft.trim()
+          ? `跟進事項：${en}（請盡快核對並回覆。）`
+          : "";
+        const finalCantonese = baseCantonese
+          ? this.applyCantoneseStyle(convertHK ? this.toHongKongTerms(baseCantonese) : baseCantonese, cantoneseLevel)
+          : "";
+
+        const rawZh = draft.trim() ? `專案摘要：${en}` : "";
+        const finalZh = rawZh ? (convertHK ? this.toHongKongTerms(rawZh) : rawZh) : "";
+
+        return { finalEn, finalCantonese, finalZh, matchedRules, actions };
+      }
+    };
+
+    const STORAGE_KEY = "recap_desk_rules_v1";
+    const state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
+      mode: "Teams Mode",
+      lockedTerms: ["ZMM01", "BAPI"],
+      cantoneseLevel: "teams_chat",
+      convertHK: true
+    };
+
+    const lockedTermsInput = document.getElementById("lockedTermsInput");
+    const cantoneseLevelEl = document.getElementById("cantoneseLevel");
+    const convertHKToggle = document.getElementById("convertHKToggle");
+
+    function syncSettingsUI() {
+      lockedTermsInput.value = state.lockedTerms.join("\n");
+      cantoneseLevelEl.value = state.cantoneseLevel;
+      convertHKToggle.checked = state.convertHK;
+      document.getElementById("modeLabel").textContent = state.mode;
+    }
+
+    document.getElementById("toggleSettingsBtn").onclick = () => {
+      document.getElementById("settingsPanel").classList.toggle("hidden");
+    };
+    document.getElementById("themeBtn").onclick = () => {
+      document.body.classList.toggle("dark");
+    };
+    document.getElementById("saveSettingsBtn").onclick = () => {
+      state.lockedTerms = lockedTermsInput.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      state.cantoneseLevel = cantoneseLevelEl.value;
+      state.convertHK = convertHKToggle.checked;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      alert("已儲存規則！");
+    };
+
+    document.querySelectorAll(".modes button").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".modes button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.mode = btn.dataset.mode;
+        document.getElementById("modeLabel").textContent = state.mode;
+      };
+    });
+
+    document.getElementById("applyBtn").onclick = () => {
+      const draft = document.getElementById("draftInput").value;
+      const res = RecapRulesEngine.run({
+        draft,
+        lockedTerms: state.lockedTerms,
+        cantoneseLevel: state.cantoneseLevel,
+        convertHK: state.convertHK,
+        mode: state.mode
+      });
+
+      document.getElementById("outEn").textContent = res.finalEn || "No revision yet.";
+      document.getElementById("outCantonese").textContent = res.finalCantonese || "暫時未有符合規則嘅摘要。";
+      document.getElementById("outZh").textContent = res.finalZh || "尚無符合規則的摘要。";
+      document.getElementById("matchedRules").innerHTML = res.matchedRules.length
+        ? "Matched rules: " + res.matchedRules.map(m => `<span class="pill">${m}</span>`).join("")
+        : "Matched rules: None yet";
+
+      const ul = document.getElementById("outActions");
+      ul.innerHTML = res.actions.length
+        ? res.actions.map(a => `<li><strong>${a.owner}</strong> (${a.due}): ${a.task}</li>`).join("")
+        : "<li>No action items detected.</li>";
+    };
+
+    document.getElementById("clearBtn").onclick = () => {
+      document.getElementById("draftInput").value = "";
+    };
+
+    syncSettingsUI();
+  </script>
+</body>
+</html>
